@@ -10,6 +10,8 @@ import {
   Building2,
   User,
   RefreshCw,
+  MessageCircle,
+  ExternalLink,
 } from "lucide-react";
 
 const API = "https://estatehub-backend-mmms.onrender.com/api/enquiries";
@@ -79,6 +81,44 @@ export default function AdminEnquiries() {
     }
   };
 
+  const replyOnWhatsApp = (item) => {
+    if (!item.phone) {
+      toast.error("Customer phone number is not available.");
+      return;
+    }
+
+    const digits = String(item.phone).replace(/\D/g, "");
+
+    // Add India's country code for 10-digit numbers.
+    const phone = digits.length === 10 ? `91${digits}` : digits;
+
+    if (phone.length < 10 || phone.length > 15) {
+      toast.error("Please check the customer's phone number.");
+      return;
+    }
+
+    const message = `Hello ${item.name},
+
+Thank you for your interest in EstateHub.
+
+We have received your enquiry regarding:
+${item.property?.title || "Property"}
+
+Your message:
+${item.message || "No message provided."}
+
+We would be happy to assist you with further details.
+
+Please let us know a convenient time to discuss.
+
+Regards,
+EstateHub Team`;
+
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  };
+
   const filteredEnquiries = useMemo(() => {
     return enquiries.filter((item) => {
       const matchesFilter =
@@ -95,7 +135,7 @@ export default function AdminEnquiries() {
       ]
         .filter(Boolean)
         .some((value) =>
-          value.toLowerCase().includes(searchText)
+          String(value).toLowerCase().includes(searchText)
         );
 
       return matchesFilter && matchesSearch;
@@ -209,6 +249,7 @@ export default function AdminEnquiries() {
                     <h3 className="text-lg font-bold text-gray-900">
                       {item.name}
                     </h3>
+
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         statusStyle[item.status] || "bg-gray-100 text-gray-700"
@@ -265,14 +306,30 @@ export default function AdminEnquiries() {
                     <MessageSquare size={16} />
                     Customer Message
                   </p>
+
                   <p className="whitespace-pre-wrap text-sm leading-6 text-gray-600">
                     {item.message}
                   </p>
                 </div>
               </div>
 
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                <p className="text-xs text-gray-400">
+                  Reply directly to this customer through WhatsApp.
+                </p>
+
+                <button
+                  onClick={() => replyOnWhatsApp(item)}
+                  className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                >
+                  <MessageCircle size={17} />
+                  Reply on WhatsApp
+                  <ExternalLink size={14} />
+                </button>
+              </div>
+
               {item.property?.location && (
-                <p className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-400">
+                <p className="mt-4 text-xs text-gray-400">
                   Property location: {item.property.location}
                 </p>
               )}
